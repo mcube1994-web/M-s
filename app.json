@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "PULSE10",
+    "slug": "pulse10-workout",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.pulse10.workout",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#080B16"
+      }
+    },
+    "plugins": ["expo-speech"]
+  }
+}
