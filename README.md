@@ -5,7 +5,7 @@ A dark, premium-feel Expo React Native starter app for short evening bodyweight 
 ## Included
 - Six workout focuses: biceps, triceps, belly/core, legs, chest and full body
 - Male/female coach presentation selector
-- Four-move guided sessions with interval timer and 15-second rests
+- Eight-move circuits with 60-second intervals and 15-second rests (about 9 minutes 45 seconds of timed work/rest, plus transitions)
 - Spoken coaching cues using Expo Speech
 - On-device workout history using AsyncStorage
 - Beginner-friendly, no-equipment exercise choices
