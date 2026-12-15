@@ -5,12 +5,12 @@ import * as Speech from 'expo-speech';
 
 const COLORS = { bg:'#080B16', panel:'#12182A', panel2:'#19223A', blue:'#54B8FF', purple:'#9C7BFF', white:'#F4F6FF', muted:'#9AA6C3', green:'#56D6A2', line:'#26314D' };
 const PLANS = {
-  Biceps: [['Arm circles','60 sec'],['Standing curls (no weights)','60 sec'],['Isometric biceps squeeze','60 sec'],['Towel biceps curl','60 sec'],['Hammer curls (no weights)','60 sec'],['Palm-up curl hold','60 sec'],['Slow curl pulses','60 sec'],['Biceps squeeze hold','60 sec']]],
-  Triceps: [['Arm extensions','60 sec'],['Wall push-ups','60 sec'],['Overhead reach and extend','60 sec'],['Knee triceps push-up','60 sec'],['Triceps kickbacks (no weights)','60 sec'],['Wall triceps press','60 sec'],['Arm pulses','60 sec'],['Close-grip wall push-ups','60 sec']]],
-  'Belly / Core': [['Standing knee drives','60 sec'],['Dead bug','60 sec'],['Forearm plank','60 sec'],['Bird dog','60 sec'],['Standing oblique crunches','60 sec'],['Heel taps','60 sec'],['Knee-to-chest crunch','60 sec'],['Seated knee tucks','60 sec']]],
-  Legs: [['Bodyweight squats','60 sec'],['Reverse lunges','60 sec'],['Glute bridges','60 sec'],['Calf raises','60 sec'],['Wall sit','60 sec'],['Side lunges','60 sec'],['Standing leg raises','60 sec'],['Squat hold','60 sec']]],
-  Chest: [['Wall push-ups','60 sec'],['Incline push-ups','60 sec'],['Knee push-ups','60 sec'],['Wide arm press (isometric)','60 sec'],['Wall press hold','60 sec'],['Incline push-up hold','60 sec'],['Chest squeeze','60 sec'],['Slow wall push-ups','60 sec']]],
-  'Full Body': [['Squats','60 sec'],['Incline push-ups','60 sec'],['Mountain climbers (slow)','60 sec'],['Glute bridge','60 sec']]
+  Biceps: [['Arm circles','60 sec'],['Standing curls (no weights)','60 sec'],['Isometric biceps squeeze','60 sec'],['Towel biceps curl','60 sec'],['Hammer curls (no weights)','60 sec'],['Palm-up curl hold','60 sec'],['Slow curl pulses','60 sec'],['Biceps squeeze hold','60 sec']],
+  Triceps: [['Arm extensions','60 sec'],['Wall push-ups','60 sec'],['Overhead reach and extend','60 sec'],['Knee triceps push-up','60 sec'],['Triceps kickbacks (no weights)','60 sec'],['Wall triceps press','60 sec'],['Arm pulses','60 sec'],['Close-grip wall push-ups','60 sec']],
+  'Belly / Core': [['Standing knee drives','60 sec'],['Dead bug','60 sec'],['Forearm plank','60 sec'],['Bird dog','60 sec'],['Standing oblique crunches','60 sec'],['Heel taps','60 sec'],['Knee-to-chest crunch','60 sec'],['Seated knee tucks','60 sec']],
+  Legs: [['Bodyweight squats','60 sec'],['Reverse lunges','60 sec'],['Glute bridges','60 sec'],['Calf raises','60 sec'],['Wall sit','60 sec'],['Side lunges','60 sec'],['Standing leg raises','60 sec'],['Squat hold','60 sec']],
+  Chest: [['Wall push-ups','60 sec'],['Incline push-ups','60 sec'],['Knee push-ups','60 sec'],['Wide arm press (isometric)','60 sec'],['Wall press hold','60 sec'],['Incline push-up hold','60 sec'],['Chest squeeze','60 sec'],['Slow wall push-ups','60 sec']],
+  'Full Body': [['Squats','60 sec'],['Incline push-ups','60 sec'],['Mountain climbers (slow)','60 sec'],['Glute bridge','60 sec'],['Alternating reverse lunges','60 sec'],['Standing cross-body crunch','60 sec'],['Bird dog','60 sec'],['Squat to calf raise','60 sec']]
 };
 const SECTIONS = Object.keys(PLANS);
 const secondsFor = s => Number.parseInt(s, 10) || 45;
@@ -39,7 +39,7 @@ export default function App() {
   const speak = text => Speech.speak(text, { language:'en-IN', rate:0.92 });
   const startWorkout = () => { setIndex(0); setDone(0); setRest(false); setRemaining(secondsFor(exercises[0][1])); setScreen('workout'); setRunning(false); };
   const next = () => {
-    if (rest) { setRest(false); setRemaining(secondsFor(current[1])); setRunning(false); return; }
+    if (rest) { const nextIndex = index + 1; setIndex(nextIndex); setRest(false); setRemaining(secondsFor(exercises[nextIndex][1])); setRunning(false); return; }
     const completed = done + 1; setDone(completed);
     if (index >= exercises.length - 1) {
       const entry = { date: new Date().toLocaleDateString(), section, minutes: 10 };
@@ -64,8 +64,8 @@ export default function App() {
       <Text style={s.foot}>7-DAY STARTER CHALLENGE • CONSISTENCY OVER INTENSITY</Text>
     </ScrollView>}
     {screen === 'workout' && <View style={s.content}>
-      <View style={s.workTop}><Pressable onPress={()=>{setRunning(false);setScreen('home')}}><Text style={s.back}>‹  EXIT</Text></Pressable><Text style={s.eyebrow}>{section.toUpperCase()} • MOVE {index+1}/4</Text></View>
-      <View style={s.progress}><View style={[s.progressFill,{width:((index+(rest?0.5:0))/4*100)+'%'}]}/></View>
+      <View style={s.workTop}><Pressable onPress={()=>{setRunning(false);setScreen('home')}}><Text style={s.back}>‹  EXIT</Text></Pressable><Text style={s.eyebrow}>{section.toUpperCase()} • MOVE {index+1}/{exercises.length}</Text></View>
+      <View style={s.progress}><View style={[s.progressFill,{width:((index+(rest?0.5:0))/exercises.length*100)+'%'}]}/></View>
       <View style={s.demo}><Text style={{fontSize:74}}>{rest?'🌬️':gender==='Male'?'🏃‍♂️':'🏃‍♀️'}</Text><Text style={s.demoLabel}>{rest?'RECOVER & BREATHE':'TRAINER DEMONSTRATION'}</Text></View>
       <Text style={s.exerciseTitle}>{rest?'Short rest':current[0]}</Text><Text style={s.sub}>{rest?'Relax your shoulders and breathe steadily.':'Move with control. Stop if you feel pain or dizziness.'}</Text>
       <Text style={s.timer}>{format(remaining)}</Text><Text style={s.timerCaption}>{rest?'REST TIMER':'TIME REMAINING'}</Text>
