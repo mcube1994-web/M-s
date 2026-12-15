@@ -50,7 +50,7 @@ export default function App() {
   };
   const toggleRun = () => { if (remaining === 0) { next(); return; } setRunning(v => !v); if (!running) speak(rest ? 'Rest period started.' : current[0] + '. Start now.'); };
   const reset = () => { setRunning(false); setRest(false); setRemaining(secondsFor(current[1])); };
-  const format = n => '00:' + String(n).padStart(2,'0');
+  const format = n => String(Math.floor(n / 60)).padStart(2,'0') + ':' + String(n % 60).padStart(2,'0');
 
   return <SafeAreaView style={s.safe}><StatusBar barStyle="light-content" backgroundColor={COLORS.bg}/>
     <View style={s.header}><View><Text style={s.brand}>PULSE<Text style={{color:COLORS.blue}}>10</Text></Text><Text style={s.tag}>YOUR DAILY STRENGTH RITUAL</Text></View><View style={s.avatar}><Text style={{fontSize:20}}>⚡</Text></View></View>
