@@ -5,12 +5,12 @@ import * as Speech from 'expo-speech';
 
 const COLORS = { bg:'#080B16', panel:'#12182A', panel2:'#19223A', blue:'#54B8FF', purple:'#9C7BFF', white:'#F4F6FF', muted:'#9AA6C3', green:'#56D6A2', line:'#26314D' };
 const PLANS = {
-  Biceps: [['Arm circles','45 sec'],['Standing curls (no weights)','45 sec'],['Isometric biceps squeeze','45 sec'],['Towel biceps curl','45 sec']],
-  Triceps: [['Arm extensions','45 sec'],['Wall push-ups','45 sec'],['Overhead reach and extend','45 sec'],['Knee triceps push-up','45 sec']],
-  'Belly / Core': [['Standing knee drives','45 sec'],['Dead bug','45 sec'],['Forearm plank','30 sec'],['Bird dog','45 sec']],
-  Legs: [['Bodyweight squats','45 sec'],['Reverse lunges','45 sec'],['Glute bridges','45 sec'],['Calf raises','45 sec']],
-  Chest: [['Wall push-ups','45 sec'],['Incline push-ups','45 sec'],['Knee push-ups','30 sec'],['Wide arm press (isometric)','45 sec']],
-  'Full Body': [['Squats','45 sec'],['Incline push-ups','45 sec'],['Mountain climbers (slow)','45 sec'],['Glute bridge','45 sec']]
+  Biceps: [['Arm circles','60 sec'],['Standing curls (no weights)','60 sec'],['Isometric biceps squeeze','60 sec'],['Towel biceps curl','60 sec'],['Hammer curls (no weights)','60 sec'],['Palm-up curl hold','60 sec'],['Slow curl pulses','60 sec'],['Biceps squeeze hold','60 sec']]],
+  Triceps: [['Arm extensions','60 sec'],['Wall push-ups','60 sec'],['Overhead reach and extend','60 sec'],['Knee triceps push-up','60 sec'],['Triceps kickbacks (no weights)','60 sec'],['Wall triceps press','60 sec'],['Arm pulses','60 sec'],['Close-grip wall push-ups','60 sec']]],
+  'Belly / Core': [['Standing knee drives','60 sec'],['Dead bug','60 sec'],['Forearm plank','60 sec'],['Bird dog','60 sec'],['Standing oblique crunches','60 sec'],['Heel taps','60 sec'],['Knee-to-chest crunch','60 sec'],['Seated knee tucks','60 sec']]],
+  Legs: [['Bodyweight squats','60 sec'],['Reverse lunges','60 sec'],['Glute bridges','60 sec'],['Calf raises','60 sec'],['Wall sit','60 sec'],['Side lunges','60 sec'],['Standing leg raises','60 sec'],['Squat hold','60 sec']]],
+  Chest: [['Wall push-ups','60 sec'],['Incline push-ups','60 sec'],['Knee push-ups','60 sec'],['Wide arm press (isometric)','60 sec'],['Wall press hold','60 sec'],['Incline push-up hold','60 sec'],['Chest squeeze','60 sec'],['Slow wall push-ups','60 sec']]],
+  'Full Body': [['Squats','60 sec'],['Incline push-ups','60 sec'],['Mountain climbers (slow)','60 sec'],['Glute bridge','60 sec']]
 };
 const SECTIONS = Object.keys(PLANS);
 const secondsFor = s => Number.parseInt(s, 10) || 45;
@@ -56,7 +56,7 @@ export default function App() {
     <View style={s.header}><View><Text style={s.brand}>PULSE<Text style={{color:COLORS.blue}}>10</Text></Text><Text style={s.tag}>YOUR DAILY STRENGTH RITUAL</Text></View><View style={s.avatar}><Text style={{fontSize:20}}>⚡</Text></View></View>
     {screen === 'home' && <ScrollView contentContainerStyle={s.content}>
       <View style={s.hero}><Text style={s.eyebrow}>10 MINUTES • EVENING EDITION</Text><Text style={s.heroTitle}>Build strength.{ '\n' }One day at a time.</Text><Text style={s.sub}>A focused bodyweight session. No walking, no equipment required.</Text><View style={s.heroBottom}><Text style={s.heroMeta}>BEGINNER FRIENDLY</Text><Text style={s.heroMeta}>15 SEC REST</Text></View></View>
-      <Text style={s.heading}>Choose your focus</Text><View style={s.grid}>{SECTIONS.map((x,i)=><Pressable key={x} onPress={()=>setSection(x)} style={[s.tile, section===x && s.tileActive]}><Text style={s.tileIcon}>{['💪','⚡','🔥','🦵','🏋️','🌌'][i]}</Text><Text style={[s.tileText,section===x && {color:COLORS.white}]}>{x}</Text><Text style={s.tileSmall}>4 MOVES</Text></Pressable>)}</View>
+      <Text style={s.heading}>Choose your focus</Text><View style={s.grid}>{SECTIONS.map((x,i)=><Pressable key={x} onPress={()=>setSection(x)} style={[s.tile, section===x && s.tileActive]}><Text style={s.tileIcon}>{['💪','⚡','🔥','🦵','🏋️','🌌'][i]}</Text><Text style={[s.tileText,section===x && {color:COLORS.white}]}>{x}</Text><Text style={s.tileSmall}>8 MOVES</Text></Pressable>)}</View>
       <View style={s.row}><Text style={s.heading}>Your trainer</Text><View style={s.switcher}>{['Male','Female'].map(g=><Pressable key={g} onPress={()=>setGender(g)} style={[s.switchBtn,gender===g&&s.switchActive]}><Text style={[s.switchText,gender===g&&{color:COLORS.white}]}>{g}</Text></Pressable>)}</View></View>
       <View style={s.trainer}><View style={s.trainerOrb}><Text style={{fontSize:58}}>{gender==='Male'?'🧍‍♂️':'🧍‍♀️'}</Text></View><View style={{flex:1}}><Text style={s.trainerTitle}>{gender} coach</Text><Text style={s.sub}>Follow the exercise cards and spoken cues. Move slowly and keep good form.</Text></View></View>
       <Pressable style={s.primary} onPress={startWorkout}><Text style={s.primaryText}>START 10-MINUTE WORKOUT  →</Text></Pressable>
@@ -70,7 +70,7 @@ export default function App() {
       <Text style={s.exerciseTitle}>{rest?'Short rest':current[0]}</Text><Text style={s.sub}>{rest?'Relax your shoulders and breathe steadily.':'Move with control. Stop if you feel pain or dizziness.'}</Text>
       <Text style={s.timer}>{format(remaining)}</Text><Text style={s.timerCaption}>{rest?'REST TIMER':'TIME REMAINING'}</Text>
       <View style={s.controls}><Pressable style={s.secondary} onPress={reset}><Text style={s.secondaryText}>RESET</Text></Pressable><Pressable style={s.primarySmall} onPress={toggleRun}><Text style={s.primaryText}>{running?'PAUSE':remaining===0?'CONTINUE':'START'}</Text></Pressable></View>
-      <Pressable style={s.next} onPress={next}><Text style={s.nextText}>{index===3&&!rest?'FINISH WORKOUT':'SKIP / NEXT  →'}</Text></Pressable>
+      <Pressable style={s.next} onPress={next}><Text style={s.nextText}>{index===exercises.length-1&&!rest?'FINISH WORKOUT':'SKIP / NEXT  →'}</Text></Pressable>
       <Pressable onPress={()=>speak(rest?'Take a breath and prepare for the next movement.':current[0]+'. Keep your core engaged and breathe steadily.')} style={s.voice}><Text style={s.voiceText}>🔊  REPEAT COACHING CUE</Text></Pressable>
     </View>}
     {screen === 'complete' && <View style={[s.content,s.center]}><Text style={{fontSize:70}}>🏆</Text><Text style={s.heroTitle}>Session complete!</Text><Text style={s.sub}>You showed up for yourself today. That's a win.</Text><View style={s.stat}><Text style={s.statNum}>10</Text><Text style={s.statLabel}>MINUTES COMPLETED</Text></View><Pressable style={s.primary} onPress={()=>setScreen('home')}><Text style={s.primaryText}>BACK TO HOME</Text></Pressable></View>}
