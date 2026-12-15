@@ -11,8 +11,14 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#080B16"
-      }
+      },
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS"
+      ]
     },
-    "plugins": ["expo-speech"]
+    "plugins": [
+      "expo-speech",
+      "expo-notifications"
+    ]
   }
 }
