@@ -1,0 +1,83 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { SafeAreaView, View, Text, ScrollView, Pressable, StyleSheet, StatusBar, Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Speech from 'expo-speech';
+
+const COLORS = { bg:'#080B16', panel:'#12182A', panel2:'#19223A', blue:'#54B8FF', purple:'#9C7BFF', white:'#F4F6FF', muted:'#9AA6C3', green:'#56D6A2', line:'#26314D' };
+const PLANS = {
+  Biceps: [['Arm circles','45 sec'],['Standing curls (no weights)','45 sec'],['Isometric biceps squeeze','45 sec'],['Towel biceps curl','45 sec']],
+  Triceps: [['Arm extensions','45 sec'],['Wall push-ups','45 sec'],['Overhead reach and extend','45 sec'],['Knee triceps push-up','45 sec']],
+  'Belly / Core': [['Standing knee drives','45 sec'],['Dead bug','45 sec'],['Forearm plank','30 sec'],['Bird dog','45 sec']],
+  Legs: [['Bodyweight squats','45 sec'],['Reverse lunges','45 sec'],['Glute bridges','45 sec'],['Calf raises','45 sec']],
+  Chest: [['Wall push-ups','45 sec'],['Incline push-ups','45 sec'],['Knee push-ups','30 sec'],['Wide arm press (isometric)','45 sec']],
+  'Full Body': [['Squats','45 sec'],['Incline push-ups','45 sec'],['Mountain climbers (slow)','45 sec'],['Glute bridge','45 sec']]
+};
+const SECTIONS = Object.keys(PLANS);
+const secondsFor = s => Number.parseInt(s, 10) || 45;
+export default function App() {
+  const [section, setSection] = useState('Full Body');
+  const [screen, setScreen] = useState('home');
+  const [gender, setGender] = useState('Male');
+  const [index, setIndex] = useState(0);
+  const [remaining, setRemaining] = useState(45);
+  const [running, setRunning] = useState(false);
+  const [rest, setRest] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [done, setDone] = useState(0);
+  const exercises = useMemo(() => PLANS[section], [section]);
+  const current = exercises[index] || exercises[0];
+
+  useEffect(() => { AsyncStorage.getItem('fit10_history').then(v => { if (v) setHistory(JSON.parse(v)); }).catch(()=>{}); }, []);
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => setRemaining(v => {
+      if (v <= 1) { setRunning(false); Speech.speak(rest ? 'Rest complete. Get ready.' : 'Time. Take a short rest.', { rate: 0.95 }); return 0; }
+      return v - 1;
+    }), 1000);
+    return () => clearInterval(id);
+  }, [running, rest]);
+  const speak = text => Speech.speak(text, { language:'en-IN', rate:0.92 });
+  const startWorkout = () => { setIndex(0); setDone(0); setRest(false); setRemaining(secondsFor(exercises[0][1])); setScreen('workout'); setRunning(false); };
+  const next = () => {
+    if (rest) { setRest(false); setRemaining(secondsFor(current[1])); setRunning(false); return; }
+    const completed = done + 1; setDone(completed);
+    if (index >= exercises.length - 1) {
+      const entry = { date: new Date().toLocaleDateString(), section, minutes: 10 };
+      const updated = [entry, ...history].slice(0, 30); setHistory(updated); AsyncStorage.setItem('fit10_history', JSON.stringify(updated)).catch(()=>{});
+      setRunning(false); setScreen('complete'); speak('Great work. Your workout is complete.'); return;
+    }
+    setRest(true); setRemaining(15); setRunning(false);
+  };
+  const toggleRun = () => { if (remaining === 0) { next(); return; } setRunning(v => !v); if (!running) speak(rest ? 'Rest period started.' : current[0] + '. Start now.'); };
+  const reset = () => { setRunning(false); setRest(false); setRemaining(secondsFor(current[1])); };
+  const format = n => '00:' + String(n).padStart(2,'0');
+
+  return <SafeAreaView style={s.safe}><StatusBar barStyle="light-content" backgroundColor={COLORS.bg}/>
+    <View style={s.header}><View><Text style={s.brand}>PULSE<Text style={{color:COLORS.blue}}>10</Text></Text><Text style={s.tag}>YOUR DAILY STRENGTH RITUAL</Text></View><View style={s.avatar}><Text style={{fontSize:20}}>⚡</Text></View></View>
+    {screen === 'home' && <ScrollView contentContainerStyle={s.content}>
+      <View style={s.hero}><Text style={s.eyebrow}>10 MINUTES • EVENING EDITION</Text><Text style={s.heroTitle}>Build strength.{ '\n' }One day at a time.</Text><Text style={s.sub}>A focused bodyweight session. No walking, no equipment required.</Text><View style={s.heroBottom}><Text style={s.heroMeta}>BEGINNER FRIENDLY</Text><Text style={s.heroMeta}>15 SEC REST</Text></View></View>
+      <Text style={s.heading}>Choose your focus</Text><View style={s.grid}>{SECTIONS.map((x,i)=><Pressable key={x} onPress={()=>setSection(x)} style={[s.tile, section===x && s.tileActive]}><Text style={s.tileIcon}>{['💪','⚡','🔥','🦵','🏋️','🌌'][i]}</Text><Text style={[s.tileText,section===x && {color:COLORS.white}]}>{x}</Text><Text style={s.tileSmall}>4 MOVES</Text></Pressable>)}</View>
+      <View style={s.row}><Text style={s.heading}>Your trainer</Text><View style={s.switcher}>{['Male','Female'].map(g=><Pressable key={g} onPress={()=>setGender(g)} style={[s.switchBtn,gender===g&&s.switchActive]}><Text style={[s.switchText,gender===g&&{color:COLORS.white}]}>{g}</Text></Pressable>)}</View></View>
+      <View style={s.trainer}><View style={s.trainerOrb}><Text style={{fontSize:58}}>{gender==='Male'?'🧍‍♂️':'🧍‍♀️'}</Text></View><View style={{flex:1}}><Text style={s.trainerTitle}>{gender} coach</Text><Text style={s.sub}>Follow the exercise cards and spoken cues. Move slowly and keep good form.</Text></View></View>
+      <Pressable style={s.primary} onPress={startWorkout}><Text style={s.primaryText}>START 10-MINUTE WORKOUT  →</Text></Pressable>
+      <Pressable style={s.secondary} onPress={()=>setScreen('history')}><Text style={s.secondaryText}>VIEW WORKOUT HISTORY  ↗</Text></Pressable>
+      <Text style={s.foot}>7-DAY STARTER CHALLENGE • CONSISTENCY OVER INTENSITY</Text>
+    </ScrollView>}
+    {screen === 'workout' && <View style={s.content}>
+      <View style={s.workTop}><Pressable onPress={()=>{setRunning(false);setScreen('home')}}><Text style={s.back}>‹  EXIT</Text></Pressable><Text style={s.eyebrow}>{section.toUpperCase()} • MOVE {index+1}/4</Text></View>
+      <View style={s.progress}><View style={[s.progressFill,{width:((index+(rest?0.5:0))/4*100)+'%'}]}/></View>
+      <View style={s.demo}><Text style={{fontSize:74}}>{rest?'🌬️':gender==='Male'?'🏃‍♂️':'🏃‍♀️'}</Text><Text style={s.demoLabel}>{rest?'RECOVER & BREATHE':'TRAINER DEMONSTRATION'}</Text></View>
+      <Text style={s.exerciseTitle}>{rest?'Short rest':current[0]}</Text><Text style={s.sub}>{rest?'Relax your shoulders and breathe steadily.':'Move with control. Stop if you feel pain or dizziness.'}</Text>
+      <Text style={s.timer}>{format(remaining)}</Text><Text style={s.timerCaption}>{rest?'REST TIMER':'TIME REMAINING'}</Text>
+      <View style={s.controls}><Pressable style={s.secondary} onPress={reset}><Text style={s.secondaryText}>RESET</Text></Pressable><Pressable style={s.primarySmall} onPress={toggleRun}><Text style={s.primaryText}>{running?'PAUSE':remaining===0?'CONTINUE':'START'}</Text></Pressable></View>
+      <Pressable style={s.next} onPress={next}><Text style={s.nextText}>{index===3&&!rest?'FINISH WORKOUT':'SKIP / NEXT  →'}</Text></Pressable>
+      <Pressable onPress={()=>speak(rest?'Take a breath and prepare for the next movement.':current[0]+'. Keep your core engaged and breathe steadily.')} style={s.voice}><Text style={s.voiceText}>🔊  REPEAT COACHING CUE</Text></Pressable>
+    </View>}
+    {screen === 'complete' && <View style={[s.content,s.center]}><Text style={{fontSize:70}}>🏆</Text><Text style={s.heroTitle}>Session complete!</Text><Text style={s.sub}>You showed up for yourself today. That's a win.</Text><View style={s.stat}><Text style={s.statNum}>10</Text><Text style={s.statLabel}>MINUTES COMPLETED</Text></View><Pressable style={s.primary} onPress={()=>setScreen('home')}><Text style={s.primaryText}>BACK TO HOME</Text></Pressable></View>}
+    {screen === 'history' && <View style={s.content}><Pressable onPress={()=>setScreen('home')}><Text style={s.back}>‹  BACK</Text></Pressable><Text style={s.heroTitle}>Your progress</Text><Text style={s.sub}>Every completed session is saved on this device.</Text><View style={s.stat}><Text style={s.statNum}>{history.length}</Text><Text style={s.statLabel}>COMPLETED SESSIONS</Text></View>{history.length===0?<Text style={s.sub}>No workouts yet. Complete your first 10-minute session to start your history.</Text>:history.map((h,i)=><View key={i} style={s.historyItem}><Text style={s.historyTitle}>{h.section}</Text><Text style={s.historyDate}>{h.date}  •  {h.minutes} min</Text></View>)}</View>}
+  </SafeAreaView>;
+}
+const s=StyleSheet.create({
+ safe:{flex:1,backgroundColor:COLORS.bg},header:{paddingHorizontal:22,paddingTop:12,paddingBottom:12,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},brand:{fontSize:25,fontWeight:'900',letterSpacing:3,color:COLORS.white},tag:{fontSize:9,color:COLORS.muted,letterSpacing:2,marginTop:3},avatar:{width:42,height:42,borderRadius:14,backgroundColor:COLORS.panel2,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.line},
+ content:{padding:20,paddingBottom:38,flexGrow:1},hero:{backgroundColor:COLORS.panel,borderRadius:25,padding:22,borderWidth:1,borderColor:'#2C3A5E',marginBottom:25},eyebrow:{fontSize:10,color:COLORS.blue,fontWeight:'800',letterSpacing:2},heroTitle:{fontSize:34,color:COLORS.white,fontWeight:'900',lineHeight:39,marginTop:12},sub:{fontSize:13,color:COLORS.muted,lineHeight:20,marginTop:9},heroBottom:{flexDirection:'row',justifyContent:'space-between',marginTop:25},heroMeta:{fontSize:9,color:COLORS.purple,fontWeight:'800',letterSpacing:1.2},heading:{fontSize:18,color:COLORS.white,fontWeight:'800',marginBottom:14,marginTop:2},grid:{flexDirection:'row',flexWrap:'wrap',gap:10,marginBottom:25},tile:{width:'48%',backgroundColor:COLORS.panel,borderRadius:18,padding:15,borderWidth:1,borderColor:COLORS.line,minHeight:112},tileActive:{borderColor:COLORS.blue,backgroundColor:'#182743'},tileIcon:{fontSize:23},tileText:{fontSize:14,color:COLORS.muted,fontWeight:'800',marginTop:8},tileSmall:{fontSize:9,color:COLORS.muted,letterSpacing:1.4,marginTop:5},row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},switcher:{flexDirection:'row',backgroundColor:COLORS.panel,borderRadius:12,padding:3},switchBtn:{paddingHorizontal:10,paddingVertical:8,borderRadius:9},switchActive:{backgroundColor:COLORS.panel2},switchText:{color:COLORS.muted,fontSize:11,fontWeight:'700'},trainer:{flexDirection:'row',alignItems:'center',gap:14,backgroundColor:COLORS.panel,borderRadius:18,padding:14,marginBottom:20,borderWidth:1,borderColor:COLORS.line},trainerOrb:{width:86,height:86,borderRadius:22,backgroundColor:COLORS.panel2,alignItems:'center',justifyContent:'center'},trainerTitle:{color:COLORS.white,fontSize:16,fontWeight:'800'},primary:{backgroundColor:COLORS.blue,borderRadius:15,padding:17,alignItems:'center',marginTop:4},primaryText:{color:'#07101D',fontWeight:'900',fontSize:12,letterSpacing:1},secondary:{borderWidth:1,borderColor:COLORS.line,borderRadius:15,padding:15,alignItems:'center',marginTop:11},secondaryText:{color:COLORS.white,fontWeight:'800',fontSize:11,letterSpacing:1},foot:{fontSize:9,color:COLORS.muted,textAlign:'center',letterSpacing:1.1,marginTop:24},workTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},back:{color:COLORS.blue,fontWeight:'800',fontSize:12,marginBottom:22},progress:{height:5,backgroundColor:COLORS.panel2,borderRadius:4,overflow:'hidden',marginTop:4},progressFill:{height:5,backgroundColor:COLORS.blue},demo:{height:205,backgroundColor:COLORS.panel,borderRadius:25,marginTop:24,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.line},demoLabel:{color:COLORS.muted,fontSize:9,letterSpacing:2,marginTop:12,fontWeight:'800'},exerciseTitle:{fontSize:28,color:COLORS.white,fontWeight:'900',marginTop:24},timer:{fontSize:76,color:COLORS.white,fontWeight:'200',textAlign:'center',fontVariant:['tabular-nums'],marginTop:20},timerCaption:{fontSize:10,color:COLORS.blue,textAlign:'center',letterSpacing:2,fontWeight:'800'},controls:{flexDirection:'row',gap:10,marginTop:24,alignItems:'center'},primarySmall:{flex:1,backgroundColor:COLORS.blue,borderRadius:15,padding:16,alignItems:'center'},next:{padding:17,alignItems:'center'},nextText:{color:COLORS.purple,fontSize:11,fontWeight:'900',letterSpacing:1},voice:{alignItems:'center',padding:12},voiceText:{color:COLORS.muted,fontSize:10,fontWeight:'800'},center:{justifyContent:'center',alignItems:'center'},stat:{backgroundColor:COLORS.panel,borderWidth:1,borderColor:COLORS.line,borderRadius:20,padding:25,alignItems:'center',marginVertical:25,minWidth:180},statNum:{fontSize:48,color:COLORS.blue,fontWeight:'900'},statLabel:{fontSize:9,color:COLORS.muted,letterSpacing:1.5,fontWeight:'800'},historyItem:{padding:16,backgroundColor:COLORS.panel,borderRadius:14,borderWidth:1,borderColor:COLORS.line,marginTop:10},historyTitle:{fontSize:15,color:COLORS.white,fontWeight:'800'},historyDate:{fontSize:11,color:COLORS.muted,marginTop:5}
+});
