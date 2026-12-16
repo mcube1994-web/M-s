@@ -37,13 +37,22 @@ export default function App() {
     AsyncStorage.getItem('fit10_reminder').then(v => { if (v) { const saved=JSON.parse(v); setReminderEnabled(!!saved.enabled); setReminderHour(saved.hour ?? 19); } }).catch(()=>{});
   }, []);
   useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => setRemaining(v => {
-      if (v <= 1) { setRunning(false); Speech.speak(rest ? 'Rest complete. Get ready.' : 'Time. Take a short rest.', { rate: 0.95 }); return 0; }
-      return v - 1;
-    }), 1000);
+    if (!running || screen !== 'workout') return;
+    const id = setInterval(() => setRemaining(value => Math.max(0, value - 1)), 1000);
     return () => clearInterval(id);
-  }, [running, rest]);
+  }, [running, screen]);
+
+  useEffect(() => {
+    if (!running || screen !== 'workout' || remaining !== 0) return;
+    const id = setTimeout(() => advanceAutomatically(), 180);
+    return () => clearTimeout(id);
+  }, [remaining, running, screen, rest, index, section, done, history]);
+  const cancelPULSE10Reminders = async () => {
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    const own = scheduled.filter(item => String(item.content?.title || '').startsWith('PULSE10 •'));
+    await Promise.all(own.map(item => Notifications.cancelScheduledNotificationAsync(item.identifier)));
+  };
+
   const updateReminder = async (enabled, hour = reminderHour) => {
     setReminderBusy(true);
     try {
@@ -59,13 +68,13 @@ export default function App() {
           await AsyncStorage.setItem('fit10_reminder', JSON.stringify({enabled:false,hour}));
           return;
         }
-        await Notifications.cancelAllScheduledNotificationsAsync();
+        await cancelPULSE10Reminders();
         await Notifications.scheduleNotificationAsync({
           content: { title: 'PULSE10 • Time to move', body: 'Your 10-minute evening workout is ready. Show up for yourself today.', sound: 'default' },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute: 0, channelId: 'workout-reminders' }
         });
       } else {
-        await Notifications.cancelAllScheduledNotificationsAsync();
+        await cancelPULSE10Reminders();
       }
       setReminderEnabled(enabled);
       setReminderHour(hour);
@@ -77,17 +86,74 @@ export default function App() {
   };
   const speak = text => Speech.speak(text, { language:'en-IN', rate:0.92 });
   const startWorkout = () => { setIndex(0); setDone(0); setRest(false); setRemaining(secondsFor(exercises[0][1])); setScreen('workout'); setRunning(false); };
-  const next = () => {
-    if (rest) { const nextIndex = index + 1; setIndex(nextIndex); setRest(false); setRemaining(secondsFor(exercises[nextIndex][1])); setRunning(false); return; }
-    const completed = done + 1; setDone(completed);
-    if (index >= exercises.length - 1) {
-      const entry = { date: new Date().toLocaleDateString(), section, minutes: 10 };
-      const updated = [entry, ...history].slice(0, 30); setHistory(updated); AsyncStorage.setItem('fit10_history', JSON.stringify(updated)).catch(()=>{});
-      setRunning(false); setScreen('complete'); speak('Great work. Your workout is complete.'); return;
+  const completeWorkout = completedMoves => {
+    setRunning(false);
+    if (completedMoves > 0) {
+      const estimatedSeconds = completedMoves * 60 + Math.max(0, completedMoves - 1) * 15;
+      const entry = {
+        date: new Date().toLocaleDateString(),
+        section,
+        moves: completedMoves,
+        minutes: Math.max(1, Math.round(estimatedSeconds / 60))
+      };
+      const updated = [entry, ...history].slice(0, 30);
+      setHistory(updated);
+      AsyncStorage.setItem('fit10_history', JSON.stringify(updated)).catch(() => {});
     }
-    setRest(true); setRemaining(15); setRunning(false);
+    setScreen('complete');
+    speak(completedMoves > 0 ? 'Great work. Your workout is complete.' : 'Workout ended.');
   };
-  const toggleRun = () => { if (remaining === 0) { next(); return; } setRunning(v => !v); if (!running) speak(rest ? 'Rest period started.' : current[0] + '. Start now.'); };
+
+  const advanceAutomatically = () => {
+    if (rest) {
+      if (index < exercises.length - 1) {
+        const nextIndex = index + 1;
+        setIndex(nextIndex);
+        setRest(false);
+        setRemaining(secondsFor(exercises[nextIndex][1]));
+        setRunning(true);
+        speak(exercises[nextIndex][0] + '. Start now.');
+      }
+      return;
+    }
+    const completedMoves = done + 1;
+    setDone(completedMoves);
+    if (index >= exercises.length - 1) {
+      completeWorkout(completedMoves);
+      return;
+    }
+    setRest(true);
+    setRemaining(15);
+    setRunning(true);
+    speak('Movement complete. Rest for 15 seconds.');
+  };
+
+  const next = () => {
+    setRunning(false);
+    if (rest) {
+      if (index < exercises.length - 1) {
+        const nextIndex = index + 1;
+        setIndex(nextIndex);
+        setRest(false);
+        setRemaining(secondsFor(exercises[nextIndex][1]));
+      }
+      return;
+    }
+    if (index >= exercises.length - 1) {
+      Alert.alert('Finish workout?', 'You completed ' + done + ' of ' + exercises.length + ' movements. Finish and save this session?', [
+        { text: 'Keep training', style: 'cancel' },
+        { text: 'Finish', onPress: () => completeWorkout(done) }
+      ]);
+      return;
+    }
+    setRest(true);
+    setRemaining(15);
+  };
+
+  const toggleRun = () => {
+    setRunning(value => !value);
+    if (!running) speak(rest ? 'Rest period started.' : current[0] + '. Start now.');
+  };
   const reset = () => { setRunning(false); setRest(false); setRemaining(secondsFor(current[1])); };
   const format = n => String(Math.floor(n / 60)).padStart(2,'0') + ':' + String(n % 60).padStart(2,'0');
 
@@ -121,7 +187,7 @@ export default function App() {
       <Pressable onPress={()=>speak(rest?'Take a breath and prepare for the next movement.':current[0]+'. Keep your core engaged and breathe steadily.')} style={s.voice}><Text style={s.voiceText}>🔊  REPEAT COACHING CUE</Text></Pressable>
     </View>}
     {screen === 'complete' && <View style={[s.content,s.center]}><Text style={{fontSize:70}}>🏆</Text><Text style={s.heroTitle}>Session complete!</Text><Text style={s.sub}>You showed up for yourself today. That's a win.</Text><View style={s.stat}><Text style={s.statNum}>10</Text><Text style={s.statLabel}>MINUTES COMPLETED</Text></View><Pressable style={s.primary} onPress={()=>setScreen('home')}><Text style={s.primaryText}>BACK TO HOME</Text></Pressable></View>}
-    {screen === 'history' && <View style={s.content}><Pressable onPress={()=>setScreen('home')}><Text style={s.back}>‹  BACK</Text></Pressable><Text style={s.heroTitle}>Your progress</Text><Text style={s.sub}>Every completed session is saved on this device.</Text><View style={s.stat}><Text style={s.statNum}>{history.length}</Text><Text style={s.statLabel}>COMPLETED SESSIONS</Text></View>{history.length===0?<Text style={s.sub}>No workouts yet. Complete your first 10-minute session to start your history.</Text>:history.map((h,i)=><View key={i} style={s.historyItem}><Text style={s.historyTitle}>{h.section}</Text><Text style={s.historyDate}>{h.date}  •  {h.minutes} min</Text></View>)}</View>}
+    {screen === 'history' && <View style={s.content}><Pressable onPress={()=>setScreen('home')}><Text style={s.back}>‹  BACK</Text></Pressable><Text style={s.heroTitle}>Your progress</Text><Text style={s.sub}>Every completed session is saved on this device.</Text><View style={s.stat}><Text style={s.statNum}>{history.length}</Text><Text style={s.statLabel}>COMPLETED SESSIONS</Text></View>{history.length===0?<Text style={s.sub}>No workouts yet. Complete your first 10-minute session to start your history.</Text>:history.map((h,i)=><View key={i} style={s.historyItem}><Text style={s.historyTitle}>{h.section}</Text><Text style={s.historyDate}>{h.date}  •  {h.minutes} min  •  {h.moves ?? 8}/8 moves</Text></View>)}</View>}
   </SafeAreaView>;
 }
 const s=StyleSheet.create({
