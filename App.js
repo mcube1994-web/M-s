@@ -33,8 +33,20 @@ export default function App() {
   const current = exercises[index] || exercises[0];
 
   useEffect(() => {
-    AsyncStorage.getItem('fit10_history').then(v => { if (v) setHistory(JSON.parse(v)); }).catch(()=>{});
-    AsyncStorage.getItem('fit10_reminder').then(v => { if (v) { const saved=JSON.parse(v); setReminderEnabled(!!saved.enabled); setReminderHour(saved.hour ?? 19); } }).catch(()=>{});
+    AsyncStorage.getItem('fit10_history').then(value => {
+      if (!value) return;
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) setHistory(parsed);
+    }).catch(() => {});
+    AsyncStorage.getItem('fit10_reminder').then(value => {
+      if (!value) return;
+      const saved = JSON.parse(value);
+      if (saved && typeof saved === 'object') {
+        setReminderEnabled(!!saved.enabled);
+        const allowedHour = REMINDER_TIMES.some(item => item.hour === saved.hour);
+        setReminderHour(allowedHour ? saved.hour : 19);
+      }
+    }).catch(() => {});
   }, []);
   useEffect(() => {
     if (!running || screen !== 'workout') return;
@@ -154,7 +166,10 @@ export default function App() {
     setRunning(value => !value);
     if (!running) speak(rest ? 'Rest period started.' : current[0] + '. Start now.');
   };
-  const reset = () => { setRunning(false); setRest(false); setRemaining(secondsFor(current[1])); };
+  const reset = () => {
+    setRunning(false);
+    setRemaining(rest ? 15 : secondsFor(current[1]));
+  };
   const format = n => String(Math.floor(n / 60)).padStart(2,'0') + ':' + String(n % 60).padStart(2,'0');
 
   return <SafeAreaView style={s.safe}><StatusBar barStyle="light-content" backgroundColor={COLORS.bg}/>
@@ -186,7 +201,7 @@ export default function App() {
       <Pressable style={s.next} onPress={next}><Text style={s.nextText}>{index===exercises.length-1&&!rest?'FINISH WORKOUT':'SKIP / NEXT  →'}</Text></Pressable>
       <Pressable onPress={()=>speak(rest?'Take a breath and prepare for the next movement.':current[0]+'. Keep your core engaged and breathe steadily.')} style={s.voice}><Text style={s.voiceText}>🔊  REPEAT COACHING CUE</Text></Pressable>
     </View>}
-    {screen === 'complete' && <View style={[s.content,s.center]}><Text style={{fontSize:70}}>🏆</Text><Text style={s.heroTitle}>Session complete!</Text><Text style={s.sub}>You showed up for yourself today. That's a win.</Text><View style={s.stat}><Text style={s.statNum}>10</Text><Text style={s.statLabel}>MINUTES COMPLETED</Text></View><Pressable style={s.primary} onPress={()=>setScreen('home')}><Text style={s.primaryText}>BACK TO HOME</Text></Pressable></View>}
+    {screen === 'complete' && <View style={[s.content,s.center]}><Text style={{fontSize:70}}>🏆</Text><Text style={s.heroTitle}>{done === exercises.length ? 'Session complete!' : 'Session ended'}</Text><Text style={s.sub}>{done === exercises.length ? "You showed up for yourself today. That's a win." : done + ' of ' + exercises.length + ' movements completed. Every step counts.'}</Text><View style={s.stat}><Text style={s.statNum}>{done === exercises.length ? '10' : done}</Text><Text style={s.statLabel}>{done === exercises.length ? 'MINUTES COMPLETED' : 'MOVES COMPLETED'}</Text></View><Pressable style={s.primary} onPress={()=>setScreen('home')}><Text style={s.primaryText}>BACK TO HOME</Text></Pressable></View>}
     {screen === 'history' && <View style={s.content}><Pressable onPress={()=>setScreen('home')}><Text style={s.back}>‹  BACK</Text></Pressable><Text style={s.heroTitle}>Your progress</Text><Text style={s.sub}>Every completed session is saved on this device.</Text><View style={s.stat}><Text style={s.statNum}>{history.length}</Text><Text style={s.statLabel}>COMPLETED SESSIONS</Text></View>{history.length===0?<Text style={s.sub}>No workouts yet. Complete your first 10-minute session to start your history.</Text>:history.map((h,i)=><View key={i} style={s.historyItem}><Text style={s.historyTitle}>{h.section}</Text><Text style={s.historyDate}>{h.date}  •  {h.minutes} min  •  {h.moves ?? 8}/8 moves</Text></View>)}</View>}
   </SafeAreaView>;
 }
