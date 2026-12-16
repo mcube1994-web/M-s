@@ -46,6 +46,11 @@ jobs:
           python -m pip install --quiet pillow
           python scripts/generate_icons.py
 
+      - name: Generate PNG launcher icons
+        run: |
+          npm install --no-save --no-package-lock sharp
+          node -e "const sharp=require('sharp'); Promise.all([sharp('assets/pulse10-icon.svg').resize(1024,1024).png().toFile('assets/pulse10-icon.png')]).then(()=>console.log('PULSE10 launcher icon generated'))"
+
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install --clean
 
