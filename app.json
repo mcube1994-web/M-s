@@ -17,7 +17,6 @@
       ]
     },
     "plugins": [
-      "expo-speech",
       "expo-notifications"
     ]
   }
