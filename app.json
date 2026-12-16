@@ -6,12 +6,12 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
-    "icon": "./assets/icon.png",
+    "icon": "./assets/pulse10-icon.png",
     "android": {
       "package": "com.pulse10.workout",
       "versionCode": 3,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/pulse10-icon.png",
         "backgroundColor": "#080B16"
       },
       "permissions": [
