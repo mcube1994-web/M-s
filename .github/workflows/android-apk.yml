@@ -1,5 +1,5 @@
 name: Build PULSE10 Android APK
-run-name: PULSE10 v1.1.0 final trainer layout
+run-name: PULSE10 v1.1.0 final mobile layout
 
 on:
   workflow_dispatch:
