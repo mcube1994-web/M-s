@@ -75,6 +75,95 @@ const DAY_CHALLENGE = [
 const SECTIONS = Object.keys(PLANS);
 const REMINDER_TIMES = [{label:'6:00 PM',hour:18},{label:'7:00 PM',hour:19},{label:'8:00 PM',hour:20},{label:'9:00 PM',hour:21}];
 const secondsFor = s => Number.parseInt(s, 10) || 45;
+
+const localDateKey = date => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
+const challengeSections = ['Full Body','Legs','Chest','Belly / Core','Biceps','Full Body'];
+const getDemoKind = name => {
+  const n = name.toLowerCase();
+  if (n.includes('bird dog')) return 'quadruped';
+  if (n.includes('glute bridge')) return 'bridge';
+  if (n.includes('dead bug') || n.includes('heel tap') || n.includes('knee-to-chest') || n.includes('seated knee tuck')) return 'supine';
+  if (n.includes('push-up') || n.includes('push up') || n.includes('mountain climber') || n.includes('plank')) return 'horizontal';
+  if (n.includes('squat')) return 'squat';
+  if (n.includes('lunge')) return 'lunge';
+  if (n.includes('calf raise')) return 'calf';
+  if (n.includes('wall sit')) return 'hold';
+  if (n.includes('knee drive') || n.includes('cross-body') || n.includes('oblique')) return 'knee';
+  if (n.includes('arm circle') || n.includes('arm pulses')) return 'arms-wide';
+  if (n.includes('overhead') || n.includes('extension')) return 'overhead';
+  if (n.includes('curl') || n.includes('biceps')) return 'curl';
+  if (n.includes('kickback')) return 'kickback';
+  if (n.includes('press') || n.includes('chest squeeze')) return 'press';
+  return 'standing';
+};
+function ExerciseAnimation({ name, phase }) {
+  const kind = getDemoKind(name);
+  const motion = (a,b) => phase.interpolate({inputRange:[0,1],outputRange:[a,b]});
+  const floorStyle = {position:'absolute',left:18,right:18,bottom:13,height:2,backgroundColor:'#34415F',borderRadius:2};
+  const limb = (width,height,color,style,transform) => <Animated.View style={[{position:'absolute',width,height,borderRadius:8,backgroundColor:color},style,transform?{transform}:null]}/>;
+  if (kind === 'horizontal') return <View style={s.animCanvas}>
+    <View style={floorStyle}/>
+    <Animated.View style={[s.sideBody,{transform:[{translateY:motion(0,kind==='horizontal'&&name.toLowerCase().includes('mountain')?0:10)}]}]}>
+      <View style={s.sideHead}/>
+      <View style={s.sideTorso}/>
+      {limb(12,48,'#F3C58B',{left:38,top:28},[{rotate:motion('8deg','48deg')}])}
+      {limb(12,46,'#F3C58B',{left:51,top:29},[{rotate:motion('-8deg','-38deg')}])}
+      <View style={s.sideLegs}/>
+      {kind==='horizontal' && name.toLowerCase().includes('mountain') && limb(13,55,'#A6B4D1',{right:35,top:22},[{rotate:motion('0deg','-58deg')}])}
+    </Animated.View>
+    <Text style={s.animViewLabel}>SIDE VIEW • REPEAT THE CONTROLLED MOVEMENT</Text>
+  </View>;
+  if (kind === 'bridge' || kind === 'supine') return <View style={s.animCanvas}>
+    <View style={floorStyle}/>
+    <Animated.View style={[s.supineBody,{transform:[{translateY:kind==='bridge'?motion(5,-17):motion(0,2)}]}]}>
+      <View style={s.supineHead}/>
+      <View style={s.supineTorso}/>
+      {limb(13,58,'#A6B4D1',{left:113,top:27},[{rotate:kind==='bridge'?motion('42deg','42deg'):motion('42deg','-15deg')}])}
+      {limb(13,58,'#A6B4D1',{left:153,top:27},[{rotate:kind==='bridge'?motion('-42deg','-42deg'):motion('-42deg','-80deg')}])}
+      {kind==='supine' && limb(10,42,'#F3C58B',{left:34,top:5},[{rotate:motion('-20deg','-65deg')}])}
+    </Animated.View>
+    <Text style={s.animViewLabel}>SIDE VIEW • KEEP YOUR LOWER BACK CONTROLLED</Text>
+  </View>;
+  if (kind === 'quadruped') return <View style={s.animCanvas}>
+    <View style={floorStyle}/>
+    <View style={s.quadHead}/>
+    <View style={s.quadTorso}/>
+    {limb(12,54,'#F3C58B',{left:75,top:70},[{rotate:motion('18deg','-34deg')}])}
+    {limb(12,54,'#F3C58B',{right:72,top:70},[{rotate:motion('-18deg','24deg')}])}
+    {limb(12,62,'#A6B4D1',{left:113,top:70},[{rotate:motion('5deg','48deg')}])}
+    {limb(12,62,'#A6B4D1',{right:112,top:70},[{rotate:motion('-5deg','-40deg')}])}
+    <Text style={s.animViewLabel}>SIDE VIEW • REACH OPPOSITE ARM AND LEG</Text>
+  </View>;
+  const squat = kind==='squat';
+  const lunge = kind==='lunge';
+  const knee = kind==='knee';
+  const armsWide = kind==='arms-wide';
+  const overhead = kind==='overhead';
+  const curl = kind==='curl';
+  const kickback = kind==='kickback';
+  const press = kind==='press';
+  const calf = kind==='calf';
+  const down = squat || lunge || kind==='hold';
+  const bodyY = down ? motion(0, squat?12:lunge?9:7) : calf ? motion(0,-10) : knee ? motion(0,3) : motion(0,0);
+  const bodyTilt = kickback ? motion('0deg','24deg') : press ? motion('0deg','-12deg') : lunge ? motion('0deg','5deg') : motion('0deg','0deg');
+  const leftArm = armsWide ? motion('-85deg','-95deg') : overhead ? motion('-24deg','-150deg') : curl ? motion('-8deg','-72deg') : kickback ? motion('-5deg','-95deg') : press ? motion('-65deg','-45deg') : knee ? motion('-20deg','-55deg') : motion('-18deg','-28deg');
+  const rightArm = armsWide ? motion('85deg','95deg') : overhead ? motion('24deg','150deg') : curl ? motion('8deg','72deg') : kickback ? motion('5deg','95deg') : press ? motion('65deg','45deg') : knee ? motion('20deg','55deg') : motion('18deg','28deg');
+  const leftLeg = squat ? motion('-7deg','-30deg') : lunge ? motion('-5deg','-28deg') : knee ? motion('-5deg','-72deg') : motion('-5deg','-8deg');
+  const rightLeg = squat ? motion('7deg','30deg') : lunge ? motion('5deg','30deg') : calf ? motion('5deg','5deg') : motion('5deg','8deg');
+  return <View style={s.animCanvas}>
+    <View style={floorStyle}/>
+    <Animated.View style={[s.standingFigure,{transform:[{translateY:bodyY}]}]}>
+      <View style={s.standHead}/>
+      <Animated.View style={[s.standTorso,{transform:[{rotate:bodyTilt}]}]}/>
+      {limb(12,48,'#F3C58B',{left:27,top:34,transformOrigin:'top center'},[{rotate:leftArm}])}
+      {limb(12,48,'#F3C58B',{right:27,top:34,transformOrigin:'top center'},[{rotate:rightArm}])}
+      {limb(14,62,'#A6B4D1',{left:12,top:77,transformOrigin:'top center'},[{rotate:leftLeg}])}
+      {limb(14,62,'#A6B4D1',{right:12,top:77,transformOrigin:'top center'},[{rotate:rightLeg}])}
+    </Animated.View>
+    <Text style={s.animViewLabel}>FRONT VIEW • MOVE SLOWLY, KEEP YOUR BALANCE</Text>
+  </View>;
+}
+
 export default function App() {
   const [section, setSection] = useState('Full Body');
   const [screen, setScreen] = useState('home');
@@ -89,7 +178,7 @@ export default function App() {
   const [reminderHour, setReminderHour] = useState(19);
   const [reminderBusy, setReminderBusy] = useState(false);
   const demoPhase = useRef(new Animated.Value(0)).current;
-  const [demoTick, setDemoTick] = useState(0);
+  
   useEffect(() => {
     if (screen !== 'workout' || rest) { demoPhase.stopAnimation(); demoPhase.setValue(0); return; }
     demoPhase.setValue(0);
@@ -102,6 +191,12 @@ export default function App() {
   }, [screen, rest, index, section]);
   const exercises = useMemo(() => PLANS[section], [section]);
   const current = exercises[index] || exercises[0];
+  const todayKey = localDateKey(new Date());
+  const completedDateKeys = [...new Set(history.map(h => h.dateKey || h.date).filter(Boolean))];
+  const todayHistory = history.find(h => h.dateKey === todayKey);
+  const challengeDayIndex = todayHistory?.challengeDay ? todayHistory.challengeDay - 1 : Math.min(6, completedDateKeys.length);
+  const challengeDay = DAY_CHALLENGE[challengeDayIndex] || DAY_CHALLENGE[6];
+  const challengeTargetSection = challengeDayIndex === 6 ? section : challengeSections[challengeDayIndex];
 
   useEffect(() => {
     AsyncStorage.getItem('fit10_history').then(value => {
@@ -168,18 +263,26 @@ export default function App() {
     } finally { setReminderBusy(false); }
   };
   const speak = text => Speech.speak(text, { language:'en-IN', rate:0.92 });
-  const startWorkout = () => { setIndex(0); setDone(0); setRest(false); setRemaining(secondsFor(exercises[0][1])); setScreen('workout'); setRunning(false); };
+  const startWorkoutFor = targetSection => { const chosen = PLANS[targetSection] ? targetSection : section; setSection(chosen); setIndex(0); setDone(0); setRest(false); setRemaining(secondsFor(PLANS[chosen][0][1])); setScreen('workout'); setRunning(false); };
+  const startWorkout = () => startWorkoutFor(section);
+  const startChallenge = () => startWorkoutFor(challengeTargetSection);
   const completeWorkout = completedMoves => {
     setRunning(false);
     if (completedMoves > 0) {
       const estimatedSeconds = completedMoves * 60 + Math.max(0, completedMoves - 1) * 15;
-      const today = new Date().toLocaleDateString();
-      const challengeDay = Math.min(7, history.filter(h => h.date !== today).length + 1);
+      const now = new Date();
+      const today = now.toLocaleDateString();
+      const dateKey = localDateKey(now);
+      const alreadyLoggedToday = history.find(h => h.dateKey === dateKey);
+      const uniqueDaysBeforeToday = new Set(history.map(h => h.dateKey || h.date).filter(Boolean)).size - (alreadyLoggedToday ? 1 : 0);
+      const loggedChallengeDay = alreadyLoggedToday?.challengeDay || Math.min(7, uniqueDaysBeforeToday + 1);
       const entry = {
         date: today,
+        dateKey,
         section,
-        challengeDay,
+        challengeDay: loggedChallengeDay,
         moves: completedMoves,
+        seconds: estimatedSeconds,
         minutes: Math.max(1, Math.round(estimatedSeconds / 60))
       };
       const updated = [entry, ...history].slice(0, 30);
@@ -199,19 +302,17 @@ export default function App() {
         setRemaining(secondsFor(exercises[nextIndex][1]));
         setRunning(true);
         speak(exercises[nextIndex][0] + '. Start now.');
+      } else {
+        completeWorkout(done);
       }
       return;
     }
     const completedMoves = done + 1;
     setDone(completedMoves);
-    if (index >= exercises.length - 1) {
-      completeWorkout(completedMoves);
-      return;
-    }
     setRest(true);
     setRemaining(15);
     setRunning(true);
-    speak('Movement complete. Rest for 15 seconds.');
+    speak(index >= exercises.length - 1 ? 'Workout complete. Cool down and breathe for 15 seconds.' : 'Movement complete. Rest for 15 seconds.');
   };
 
   const next = () => {
@@ -222,6 +323,8 @@ export default function App() {
         setIndex(nextIndex);
         setRest(false);
         setRemaining(secondsFor(exercises[nextIndex][1]));
+      } else {
+        completeWorkout(done);
       }
       return;
     }
@@ -250,7 +353,7 @@ export default function App() {
     <View style={s.header}><View><Text style={s.brand}>PULSE<Text style={{color:COLORS.blue}}>10</Text></Text><Text style={s.tag}>YOUR DAILY STRENGTH RITUAL</Text></View><View style={s.avatar}><Text style={{fontSize:20}}>⚡</Text></View></View>
     {screen === 'home' && <ScrollView contentContainerStyle={s.content}>
       <View style={s.hero}><Text style={s.eyebrow}>10 MINUTES • EVENING EDITION</Text><Text style={s.heroTitle}>Build strength. One day at a time.</Text><Text style={s.sub}>A focused bodyweight session. No walking, no equipment required.</Text><View style={s.heroBottom}><Text style={s.heroMeta}>BEGINNER FRIENDLY</Text><Text style={s.heroMeta}>15 SEC REST</Text></View></View>
-      <View style={s.challengeCard}><View style={s.row}><Text style={s.challengeTitle}>7-DAY HOME CHALLENGE</Text><Text style={s.challengeBadge}>{Math.min(7,history.length)}/7 SESSIONS</Text></View><Text style={s.challengeSub}>10 minutes a day • No equipment • Beginner friendly</Text>{DAY_CHALLENGE.map((d,i)=><View key={d[0]} style={s.dayRow}><Text style={s.dayLabel}>{d[0]}</Text><View style={{flex:1}}><Text style={s.dayFocus}>{d[1]}</Text><Text style={s.dayHint}>{d[2]}</Text></View><Text style={s.dayMark}>{history.some(h=>h.challengeDay===i+1)?'✓':'○'}</Text></View>)}</View>
+      <View style={s.challengeCard}><View style={s.row}><Text style={s.challengeTitle}>7-DAY HOME CHALLENGE</Text><Text style={s.challengeBadge}>{Math.min(7,completedDateKeys.length)}/7 DAYS</Text></View><Text style={s.challengeSub}>10 minutes daily • Bodyweight only • Day 4 is lighter technique work</Text>{DAY_CHALLENGE.map((d,i)=><View key={d[0]} style={s.dayRow}><Text style={s.dayLabel}>{d[0]}</Text><View style={{flex:1}}><Text style={s.dayFocus}>{d[1]}</Text><Text style={s.dayHint}>{d[2]}</Text></View><Text style={s.dayMark}>{history.some(h=>h.challengeDay===i+1)?'✓':'○'}</Text></View>)}<Pressable style={s.challengeButton} onPress={startChallenge}><Text style={s.challengeButtonText}>START DAY {challengeDayIndex+1} • {challengeDay[1].toUpperCase()}  →</Text></Pressable><Text style={s.reminderHint}>Results vary. Seven days builds a starting habit; visible body changes usually need longer and consistent training.</Text></View>
       <Text style={s.heading}>Choose your focus</Text><View style={s.grid}>{SECTIONS.map((x,i)=><Pressable key={x} onPress={()=>setSection(x)} style={[s.tile, section===x && s.tileActive]}><Text style={s.tileIcon}>{['💪','⚡','🔥','🦵','🏋️','🌌'][i]}</Text><Text style={[s.tileText,section===x && {color:COLORS.white}]}>{x}</Text><Text style={s.tileSmall}>8 MOVES</Text></Pressable>)}</View>
       <View style={s.row}><Text style={s.heading}>Your trainer</Text><View style={s.switcher}>{['Male','Female'].map(g=><Pressable key={g} onPress={()=>setGender(g)} style={[s.switchBtn,gender===g&&s.switchActive]}><Text style={[s.switchText,gender===g&&{color:COLORS.white}]}>{g}</Text></Pressable>)}</View></View>
       <View style={s.trainer}><View style={s.trainerOrb}><Text style={{fontSize:58}}>{gender==='Male'?'🧍‍♂️':'🧍‍♀️'}</Text></View><View style={{flex:1}}><Text style={s.trainerTitle}>{gender} coach</Text><Text style={s.sub}>Follow the exercise cards and spoken cues. Move slowly and keep good form.</Text></View></View>
@@ -270,26 +373,17 @@ export default function App() {
       <View style={s.workTop}><Pressable onPress={()=>{setRunning(false);setScreen('home')}}><Text style={s.back}>‹  EXIT</Text></Pressable><Text style={s.eyebrow}>{section.toUpperCase()} • MOVE {index+1}/{exercises.length}</Text></View>
       <View style={s.progress}><View style={[s.progressFill,{width:((index+(rest?0.5:0))/exercises.length*100)+'%'}]}/></View>
       <View style={s.demo}>
-        <Text style={s.demoLabel}>{rest?'RECOVERY':'ANIMATED MOVEMENT GUIDE'}</Text>
-        {rest ? <Text style={{fontSize:58,marginTop:22}}>🌬️</Text> : <View style={s.figureStage}>
-          <Animated.View style={[s.figureTorso,{transform:[{translateY:demoPhase.interpolate({inputRange:[0,1],outputRange:[0,current[0].toLowerCase().includes('squat')?18:6]})},{rotate:demoPhase.interpolate({inputRange:[0,1],outputRange:['0deg',current[0].toLowerCase().includes('crunch')?'18deg':'0deg']})}]}]}>
-            <View style={s.figureHead}/>
-            <View style={s.figureBody}/>
-            <Animated.View style={[s.figureArm,s.figureArmLeft,{transform:[{rotate:demoPhase.interpolate({inputRange:[0,1],outputRange:['-28deg',current[0].toLowerCase().includes('push')?'-5deg':'-105deg']})}]}]}/>
-            <Animated.View style={[s.figureArm,s.figureArmRight,{transform:[{rotate:demoPhase.interpolate({inputRange:[0,1],outputRange:['28deg',current[0].toLowerCase().includes('push')?'5deg':'105deg']})}]}]}/>
-            <Animated.View style={[s.figureLeg,s.figureLegLeft,{transform:[{rotate:demoPhase.interpolate({inputRange:[0,1],outputRange:['-8deg',current[0].toLowerCase().includes('squat')?'-35deg':'-18deg']})}]}]}/>
-            <Animated.View style={[s.figureLeg,s.figureLegRight,{transform:[{rotate:demoPhase.interpolate({inputRange:[0,1],outputRange:['8deg',current[0].toLowerCase().includes('squat')?'35deg':'18deg']})}]}]}/>
-          </Animated.View>
-        </View>}
-        <Text style={s.demoTitle}>{rest?'Breathe and reset':current[0]}</Text>
-        <Text style={s.demoHint}>{rest?'Relax your shoulders. Take slow, steady breaths.':'Watch the trainer repeat the movement, then follow the steps below.'}</Text>
+        <Text style={s.demoLabel}>{rest?(index===exercises.length-1?'FINAL COOL-DOWN':'RECOVERY'):'ANIMATED MOVEMENT GUIDE'}</Text>
+        {rest ? <Text style={{fontSize:58,marginTop:22}}>🌬️</Text> : <ExerciseAnimation name={current[0]} phase={demoPhase}/>}
+        <Text style={s.demoTitle}>{rest?(index===exercises.length-1?'Cool down and breathe':'Breathe and reset'):current[0]}</Text>
+        <Text style={s.demoHint}>{rest?'Relax your shoulders. Take slow, steady breaths.':'Watch the exercise-specific trainer loop, then follow the steps below.'}</Text>
       </View>
       <Text style={s.exerciseTitle}>{rest?'Short rest':current[0]}</Text>
       {!rest && <View style={s.instructionCard}><Text style={s.instructionHeading}>STEP-BY-STEP GUIDE</Text>{(HOW_TO[current[0]] || HOW_TO_FALLBACK).map((step,i)=><View key={i} style={s.stepRow}><Text style={s.stepNumber}>{i+1}</Text><Text style={s.stepText}>{step}</Text></View>)}<Text style={s.formTip}>FORM TIP: Stop if you feel pain, dizziness or unusual shortness of breath.</Text></View>}
-      <Text style={s.sub}>{rest?'Prepare for the next movement.':'Keep the movement controlled. Quality matters more than speed.'}</Text>
-      <Text style={s.timer}>{format(remaining)}</Text><Text style={s.timerCaption}>{rest?'REST TIMER':'TIME REMAINING'}</Text>
+      <Text style={s.sub}>{rest?(index===exercises.length-1?'Your 10-minute session ends after this recovery.':'Prepare for the next movement.'):'Keep the movement controlled. Quality matters more than speed.'}</Text>
+      <Text style={s.timer}>{format(remaining)}</Text><Text style={s.timerCaption}>{rest?(index===exercises.length-1?'COOL-DOWN TIMER':'REST TIMER'):'TIME REMAINING'}</Text>
       <View style={s.controls}><Pressable style={s.secondary} onPress={reset}><Text style={s.secondaryText}>RESET</Text></Pressable><Pressable style={s.primarySmall} onPress={toggleRun}><Text style={s.primaryText}>{running?'PAUSE':remaining===0?'CONTINUE':'START'}</Text></Pressable></View>
-      <Pressable style={s.next} onPress={next}><Text style={s.nextText}>{index===exercises.length-1&&!rest?'FINISH WORKOUT':'SKIP / NEXT  →'}</Text></Pressable>
+      <Pressable style={s.next} onPress={next}><Text style={s.nextText}>{rest&&index===exercises.length-1?'FINISH / SKIP COOL-DOWN':index===exercises.length-1?'FINISH WORKOUT':'SKIP / NEXT  →'}</Text></Pressable>
       <Pressable onPress={()=>speak(rest?'Take a breath and prepare for the next movement.':current[0]+'. Keep your core engaged and breathe steadily.')} style={s.voice}><Text style={s.voiceText}>🔊  REPEAT COACHING CUE</Text></Pressable>
     </View>}
     {screen === 'complete' && <View style={[s.content,s.center]}><Text style={{fontSize:70}}>🏆</Text><Text style={s.heroTitle}>{done === exercises.length ? 'Session complete!' : 'Session ended'}</Text><Text style={s.sub}>{done === exercises.length ? "You showed up for yourself today. That's a win." : done + ' of ' + exercises.length + ' movements completed. Every step counts.'}</Text><View style={s.stat}><Text style={s.statNum}>{done === exercises.length ? '10' : done}</Text><Text style={s.statLabel}>{done === exercises.length ? 'MINUTES COMPLETED' : 'MOVES COMPLETED'}</Text></View><Pressable style={s.primary} onPress={()=>setScreen('home')}><Text style={s.primaryText}>BACK TO HOME</Text></Pressable></View>}
@@ -298,5 +392,5 @@ export default function App() {
 }
 const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:COLORS.bg},header:{paddingHorizontal:22,paddingTop:12,paddingBottom:12,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},brand:{fontSize:25,fontWeight:'900',letterSpacing:3,color:COLORS.white},tag:{fontSize:9,color:COLORS.muted,letterSpacing:2,marginTop:3},avatar:{width:42,height:42,borderRadius:14,backgroundColor:COLORS.panel2,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.line},
- content:{padding:20,paddingBottom:38,flexGrow:1},hero:{backgroundColor:COLORS.panel,borderRadius:25,padding:22,borderWidth:1,borderColor:'#2C3A5E',marginBottom:25},eyebrow:{fontSize:10,color:COLORS.blue,fontWeight:'800',letterSpacing:2},heroTitle:{fontSize:34,color:COLORS.white,fontWeight:'900',lineHeight:39,marginTop:12},sub:{fontSize:13,color:COLORS.muted,lineHeight:20,marginTop:9},heroBottom:{flexDirection:'row',justifyContent:'space-between',marginTop:25},heroMeta:{fontSize:9,color:COLORS.purple,fontWeight:'800',letterSpacing:1.2},heading:{fontSize:18,color:COLORS.white,fontWeight:'800',marginBottom:14,marginTop:2},grid:{flexDirection:'row',flexWrap:'wrap',gap:10,marginBottom:25},tile:{width:'48%',backgroundColor:COLORS.panel,borderRadius:18,padding:15,borderWidth:1,borderColor:COLORS.line,minHeight:112},tileActive:{borderColor:COLORS.blue,backgroundColor:'#182743'},tileIcon:{fontSize:23},tileText:{fontSize:14,color:COLORS.muted,fontWeight:'800',marginTop:8},tileSmall:{fontSize:9,color:COLORS.muted,letterSpacing:1.4,marginTop:5},row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},switcher:{flexDirection:'row',backgroundColor:COLORS.panel,borderRadius:12,padding:3},switchBtn:{paddingHorizontal:10,paddingVertical:8,borderRadius:9},switchActive:{backgroundColor:COLORS.panel2},switchText:{color:COLORS.muted,fontSize:11,fontWeight:'700'},trainer:{flexDirection:'row',alignItems:'center',gap:14,backgroundColor:COLORS.panel,borderRadius:18,padding:14,marginBottom:20,borderWidth:1,borderColor:COLORS.line},trainerOrb:{width:86,height:86,borderRadius:22,backgroundColor:COLORS.panel2,alignItems:'center',justifyContent:'center'},trainerTitle:{color:COLORS.white,fontSize:16,fontWeight:'800'},primary:{backgroundColor:COLORS.blue,borderRadius:15,padding:17,alignItems:'center',marginTop:4},primaryText:{color:'#07101D',fontWeight:'900',fontSize:12,letterSpacing:1},secondary:{borderWidth:1,borderColor:COLORS.line,borderRadius:15,padding:15,alignItems:'center',marginTop:11},secondaryText:{color:COLORS.white,fontWeight:'800',fontSize:11,letterSpacing:1},foot:{fontSize:9,color:COLORS.muted,textAlign:'center',letterSpacing:1.1,marginTop:24},workTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},back:{color:COLORS.blue,fontWeight:'800',fontSize:12,marginBottom:22},progress:{height:5,backgroundColor:COLORS.panel2,borderRadius:4,overflow:'hidden',marginTop:4},progressFill:{height:5,backgroundColor:COLORS.blue},demo:{height:205,backgroundColor:COLORS.panel,borderRadius:25,marginTop:24,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.line},demoLabel:{color:COLORS.blue,fontSize:9,letterSpacing:2,fontWeight:'900'},figureStage:{height:125,width:'100%',alignItems:'center',justifyContent:'center',marginTop:4},figureTorso:{width:34,height:60,alignItems:'center',justifyContent:'flex-start'},figureHead:{width:25,height:25,borderRadius:13,backgroundColor:'#F3C58B',borderWidth:2,borderColor:'#FFE0B8',zIndex:2},figureBody:{position:'absolute',top:24,width:34,height:51,borderRadius:13,backgroundColor:COLORS.blue,borderWidth:1,borderColor:'#A5DFFF'},figureArm:{position:'absolute',top:33,width:11,height:52,borderRadius:8,backgroundColor:'#F3C58B',transformOrigin:'top'},figureArmLeft:{left:-7},figureArmRight:{right:-7},figureLeg:{position:'absolute',top:67,width:13,height:57,borderRadius:8,backgroundColor:'#8D9BB8',transformOrigin:'top'},figureLegLeft:{left:3},figureLegRight:{right:3},demoTitle:{fontSize:24,color:COLORS.white,fontWeight:'900',textAlign:'center',marginTop:12},demoHint:{fontSize:12,color:COLORS.muted,textAlign:'center',lineHeight:18,marginTop:9,paddingHorizontal:20},instructionCard:{backgroundColor:COLORS.panel,borderRadius:18,padding:15,borderWidth:1,borderColor:COLORS.line,marginTop:16},instructionHeading:{fontSize:10,color:COLORS.blue,fontWeight:'900',letterSpacing:1.5,marginBottom:12},stepRow:{flexDirection:'row',alignItems:'flex-start',marginBottom:10,gap:10},stepNumber:{width:23,height:23,borderRadius:12,backgroundColor:COLORS.panel2,color:COLORS.blue,textAlign:'center',textAlignVertical:'center',fontSize:11,fontWeight:'900',overflow:'hidden',paddingTop:3},stepText:{flex:1,color:COLORS.white,fontSize:12,lineHeight:18},formTip:{color:COLORS.muted,fontSize:10,lineHeight:15,marginTop:5},challengeCard:{backgroundColor:COLORS.panel,borderRadius:20,padding:16,borderWidth:1,borderColor:'#2C3A5E',marginBottom:24},challengeTitle:{fontSize:12,color:COLORS.white,fontWeight:'900',letterSpacing:1},challengeBadge:{fontSize:10,color:COLORS.blue,fontWeight:'900'},challengeSub:{fontSize:11,color:COLORS.muted,marginTop:7,marginBottom:12},dayRow:{flexDirection:'row',alignItems:'center',paddingVertical:9,borderTopWidth:1,borderTopColor:COLORS.line,gap:10},dayLabel:{width:48,color:COLORS.blue,fontSize:10,fontWeight:'900'},dayFocus:{color:COLORS.white,fontSize:12,fontWeight:'800'},dayHint:{color:COLORS.muted,fontSize:10,marginTop:2},dayMark:{color:COLORS.green,fontSize:18,fontWeight:'900'},exerciseTitle:{fontSize:28,color:COLORS.white,fontWeight:'900',marginTop:24},timer:{fontSize:76,color:COLORS.white,fontWeight:'200',textAlign:'center',fontVariant:['tabular-nums'],marginTop:20},timerCaption:{fontSize:10,color:COLORS.blue,textAlign:'center',letterSpacing:2,fontWeight:'800'},controls:{flexDirection:'row',gap:10,marginTop:24,alignItems:'center'},primarySmall:{flex:1,backgroundColor:COLORS.blue,borderRadius:15,padding:16,alignItems:'center'},next:{padding:17,alignItems:'center'},nextText:{color:COLORS.purple,fontSize:11,fontWeight:'900',letterSpacing:1},voice:{alignItems:'center',padding:12},voiceText:{color:COLORS.muted,fontSize:10,fontWeight:'800'},center:{justifyContent:'center',alignItems:'center'},stat:{backgroundColor:COLORS.panel,borderWidth:1,borderColor:COLORS.line,borderRadius:20,padding:25,alignItems:'center',marginVertical:25,minWidth:180},statNum:{fontSize:48,color:COLORS.blue,fontWeight:'900'},statLabel:{fontSize:9,color:COLORS.muted,letterSpacing:1.5,fontWeight:'800'},historyItem:{padding:16,backgroundColor:COLORS.panel,borderRadius:14,borderWidth:1,borderColor:COLORS.line,marginTop:10},historyTitle:{fontSize:15,color:COLORS.white,fontWeight:'800'},historyDate:{fontSize:11,color:COLORS.muted,marginTop:5},reminderCard:{backgroundColor:COLORS.panel,borderRadius:18,padding:16,borderWidth:1,borderColor:COLORS.line,marginBottom:16},reminderToggle:{backgroundColor:COLORS.panel2,borderRadius:12,paddingHorizontal:16,paddingVertical:10,borderWidth:1,borderColor:COLORS.line},reminderToggleOn:{backgroundColor:'#173A43',borderColor:COLORS.green},reminderToggleText:{color:COLORS.white,fontWeight:'900',fontSize:11},reminderLabel:{color:COLORS.blue,fontSize:9,fontWeight:'900',letterSpacing:1.5,marginTop:18,marginBottom:9},timeChoices:{flexDirection:'row',flexWrap:'wrap',gap:8},timeChip:{borderWidth:1,borderColor:COLORS.line,borderRadius:10,paddingHorizontal:12,paddingVertical:10},timeChipActive:{backgroundColor:'#203653',borderColor:COLORS.blue},timeText:{fontSize:10,color:COLORS.muted,fontWeight:'700'},timeTextActive:{color:COLORS.white},reminderHint:{fontSize:10,color:COLORS.muted,lineHeight:16,marginTop:12}
+ content:{padding:20,paddingBottom:38,flexGrow:1},hero:{backgroundColor:COLORS.panel,borderRadius:25,padding:22,borderWidth:1,borderColor:'#2C3A5E',marginBottom:25},eyebrow:{fontSize:10,color:COLORS.blue,fontWeight:'800',letterSpacing:2},heroTitle:{fontSize:34,color:COLORS.white,fontWeight:'900',lineHeight:39,marginTop:12},sub:{fontSize:13,color:COLORS.muted,lineHeight:20,marginTop:9},heroBottom:{flexDirection:'row',justifyContent:'space-between',marginTop:25},heroMeta:{fontSize:9,color:COLORS.purple,fontWeight:'800',letterSpacing:1.2},heading:{fontSize:18,color:COLORS.white,fontWeight:'800',marginBottom:14,marginTop:2},grid:{flexDirection:'row',flexWrap:'wrap',gap:10,marginBottom:25},tile:{width:'48%',backgroundColor:COLORS.panel,borderRadius:18,padding:15,borderWidth:1,borderColor:COLORS.line,minHeight:112},tileActive:{borderColor:COLORS.blue,backgroundColor:'#182743'},tileIcon:{fontSize:23},tileText:{fontSize:14,color:COLORS.muted,fontWeight:'800',marginTop:8},tileSmall:{fontSize:9,color:COLORS.muted,letterSpacing:1.4,marginTop:5},row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},switcher:{flexDirection:'row',backgroundColor:COLORS.panel,borderRadius:12,padding:3},switchBtn:{paddingHorizontal:10,paddingVertical:8,borderRadius:9},switchActive:{backgroundColor:COLORS.panel2},switchText:{color:COLORS.muted,fontSize:11,fontWeight:'700'},trainer:{flexDirection:'row',alignItems:'center',gap:14,backgroundColor:COLORS.panel,borderRadius:18,padding:14,marginBottom:20,borderWidth:1,borderColor:COLORS.line},trainerOrb:{width:86,height:86,borderRadius:22,backgroundColor:COLORS.panel2,alignItems:'center',justifyContent:'center'},trainerTitle:{color:COLORS.white,fontSize:16,fontWeight:'800'},primary:{backgroundColor:COLORS.blue,borderRadius:15,padding:17,alignItems:'center',marginTop:4},primaryText:{color:'#07101D',fontWeight:'900',fontSize:12,letterSpacing:1},secondary:{borderWidth:1,borderColor:COLORS.line,borderRadius:15,padding:15,alignItems:'center',marginTop:11},secondaryText:{color:COLORS.white,fontWeight:'800',fontSize:11,letterSpacing:1},foot:{fontSize:9,color:COLORS.muted,textAlign:'center',letterSpacing:1.1,marginTop:24},workTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},back:{color:COLORS.blue,fontWeight:'800',fontSize:12,marginBottom:22},progress:{height:5,backgroundColor:COLORS.panel2,borderRadius:4,overflow:'hidden',marginTop:4},progressFill:{height:5,backgroundColor:COLORS.blue},demo:{height:205,backgroundColor:COLORS.panel,borderRadius:25,marginTop:24,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.line},demoLabel:{color:COLORS.blue,fontSize:9,letterSpacing:2,fontWeight:'900'},animCanvas:{height:125,width:'100%',alignItems:'center',justifyContent:'center',marginTop:4,position:'relative'},animViewLabel:{position:'absolute',bottom:0,color:COLORS.muted,fontSize:8,fontWeight:'800',letterSpacing:1,textAlign:'center'},standingFigure:{position:'absolute',top:1,width:84,height:120,alignItems:'center'},standHead:{width:23,height:23,borderRadius:12,backgroundColor:'#F3C58B',borderWidth:2,borderColor:'#FFE0B8',zIndex:2},standTorso:{position:'absolute',top:24,width:34,height:55,borderRadius:13,backgroundColor:COLORS.blue,borderWidth:1,borderColor:'#A5DFFF'},sideBody:{position:'absolute',left:50,top:37,width:235,height:42},sideHead:{position:'absolute',left:-18,top:4,width:28,height:28,borderRadius:14,backgroundColor:'#F3C58B'},sideTorso:{position:'absolute',left:10,top:6,width:130,height:25,borderRadius:12,backgroundColor:COLORS.blue},sideLegs:{position:'absolute',right:0,top:8,width:95,height:15,borderRadius:8,backgroundColor:'#A6B4D1'},supineBody:{position:'absolute',left:34,top:65,width:240,height:35},supineHead:{position:'absolute',left:-18,top:0,width:28,height:28,borderRadius:14,backgroundColor:'#F3C58B'},supineTorso:{position:'absolute',left:7,top:7,width:128,height:25,borderRadius:12,backgroundColor:COLORS.blue},quadHead:{position:'absolute',left:42,top:51,width:27,height:27,borderRadius:14,backgroundColor:'#F3C58B'},quadTorso:{position:'absolute',left:67,top:63,width:155,height:23,borderRadius:12,backgroundColor:COLORS.blue},challengeButton:{backgroundColor:COLORS.blue,borderRadius:13,padding:14,alignItems:'center',marginTop:15},challengeButtonText:{color:'#07101D',fontWeight:'900',fontSize:10,letterSpacing:1},demoTitle:{fontSize:24,color:COLORS.white,fontWeight:'900',textAlign:'center',marginTop:12},demoHint:{fontSize:12,color:COLORS.muted,textAlign:'center',lineHeight:18,marginTop:9,paddingHorizontal:20},instructionCard:{backgroundColor:COLORS.panel,borderRadius:18,padding:15,borderWidth:1,borderColor:COLORS.line,marginTop:16},instructionHeading:{fontSize:10,color:COLORS.blue,fontWeight:'900',letterSpacing:1.5,marginBottom:12},stepRow:{flexDirection:'row',alignItems:'flex-start',marginBottom:10,gap:10},stepNumber:{width:23,height:23,borderRadius:12,backgroundColor:COLORS.panel2,color:COLORS.blue,textAlign:'center',textAlignVertical:'center',fontSize:11,fontWeight:'900',overflow:'hidden',paddingTop:3},stepText:{flex:1,color:COLORS.white,fontSize:12,lineHeight:18},formTip:{color:COLORS.muted,fontSize:10,lineHeight:15,marginTop:5},challengeCard:{backgroundColor:COLORS.panel,borderRadius:20,padding:16,borderWidth:1,borderColor:'#2C3A5E',marginBottom:24},challengeTitle:{fontSize:12,color:COLORS.white,fontWeight:'900',letterSpacing:1},challengeBadge:{fontSize:10,color:COLORS.blue,fontWeight:'900'},challengeSub:{fontSize:11,color:COLORS.muted,marginTop:7,marginBottom:12},dayRow:{flexDirection:'row',alignItems:'center',paddingVertical:9,borderTopWidth:1,borderTopColor:COLORS.line,gap:10},dayLabel:{width:48,color:COLORS.blue,fontSize:10,fontWeight:'900'},dayFocus:{color:COLORS.white,fontSize:12,fontWeight:'800'},dayHint:{color:COLORS.muted,fontSize:10,marginTop:2},dayMark:{color:COLORS.green,fontSize:18,fontWeight:'900'},exerciseTitle:{fontSize:28,color:COLORS.white,fontWeight:'900',marginTop:24},timer:{fontSize:76,color:COLORS.white,fontWeight:'200',textAlign:'center',fontVariant:['tabular-nums'],marginTop:20},timerCaption:{fontSize:10,color:COLORS.blue,textAlign:'center',letterSpacing:2,fontWeight:'800'},controls:{flexDirection:'row',gap:10,marginTop:24,alignItems:'center'},primarySmall:{flex:1,backgroundColor:COLORS.blue,borderRadius:15,padding:16,alignItems:'center'},next:{padding:17,alignItems:'center'},nextText:{color:COLORS.purple,fontSize:11,fontWeight:'900',letterSpacing:1},voice:{alignItems:'center',padding:12},voiceText:{color:COLORS.muted,fontSize:10,fontWeight:'800'},center:{justifyContent:'center',alignItems:'center'},stat:{backgroundColor:COLORS.panel,borderWidth:1,borderColor:COLORS.line,borderRadius:20,padding:25,alignItems:'center',marginVertical:25,minWidth:180},statNum:{fontSize:48,color:COLORS.blue,fontWeight:'900'},statLabel:{fontSize:9,color:COLORS.muted,letterSpacing:1.5,fontWeight:'800'},historyItem:{padding:16,backgroundColor:COLORS.panel,borderRadius:14,borderWidth:1,borderColor:COLORS.line,marginTop:10},historyTitle:{fontSize:15,color:COLORS.white,fontWeight:'800'},historyDate:{fontSize:11,color:COLORS.muted,marginTop:5},reminderCard:{backgroundColor:COLORS.panel,borderRadius:18,padding:16,borderWidth:1,borderColor:COLORS.line,marginBottom:16},reminderToggle:{backgroundColor:COLORS.panel2,borderRadius:12,paddingHorizontal:16,paddingVertical:10,borderWidth:1,borderColor:COLORS.line},reminderToggleOn:{backgroundColor:'#173A43',borderColor:COLORS.green},reminderToggleText:{color:COLORS.white,fontWeight:'900',fontSize:11},reminderLabel:{color:COLORS.blue,fontSize:9,fontWeight:'900',letterSpacing:1.5,marginTop:18,marginBottom:9},timeChoices:{flexDirection:'row',flexWrap:'wrap',gap:8},timeChip:{borderWidth:1,borderColor:COLORS.line,borderRadius:10,paddingHorizontal:12,paddingVertical:10},timeChipActive:{backgroundColor:'#203653',borderColor:COLORS.blue},timeText:{fontSize:10,color:COLORS.muted,fontWeight:'700'},timeTextActive:{color:COLORS.white},reminderHint:{fontSize:10,color:COLORS.muted,lineHeight:16,marginTop:12}
 });
