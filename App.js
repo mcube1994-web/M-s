@@ -419,7 +419,7 @@ export default function App() {
       <Pressable style={s.secondary} onPress={()=>setScreen('history')}><Text style={s.secondaryText}>VIEW WORKOUT HISTORY  ↗</Text></Pressable>
       <Text style={s.foot}>7-DAY STARTER CHALLENGE • CONSISTENCY OVER INTENSITY</Text>
     </ScrollView>}
-    {screen === 'workout' && <View style={s.content}>
+    {screen === 'workout' && <ScrollView style={{flex:1}} contentContainerStyle={s.content}>
       <View style={s.workTop}><Pressable onPress={()=>{setRunning(false);setScreen('home')}}><Text style={s.back}>‹  EXIT</Text></Pressable><Text style={s.eyebrow}>{section.toUpperCase()} • MOVE {index+1}/{exercises.length}</Text></View>
       <View style={s.progress}><View style={[s.progressFill,{width:((index+(rest?0.5:0))/exercises.length*100)+'%'}]}/></View>
       <View style={s.demo}>
@@ -435,7 +435,7 @@ export default function App() {
       <View style={s.controls}><Pressable style={s.secondary} onPress={reset}><Text style={s.secondaryText}>RESET</Text></Pressable><Pressable style={s.primarySmall} onPress={toggleRun}><Text style={s.primaryText}>{running?'PAUSE':remaining===0?'CONTINUE':'START'}</Text></Pressable></View>
       <Pressable style={s.next} onPress={next}><Text style={s.nextText}>{rest&&index===exercises.length-1?'FINISH / SKIP COOL-DOWN':index===exercises.length-1?'FINISH WORKOUT':'SKIP / NEXT  →'}</Text></Pressable>
       <Pressable onPress={()=>speak(rest?'Take a breath and prepare for the next movement.':current[0]+'. Keep your core engaged and breathe steadily.')} style={s.voice}><Text style={s.voiceText}>🔊  REPEAT COACHING CUE</Text></Pressable>
-    </View>}
+    </ScrollView>}
     {screen === 'complete' && <View style={[s.content,s.center]}><Text style={{fontSize:70}}>🏆</Text><Text style={s.heroTitle}>{done === exercises.length ? 'Session complete!' : 'Session ended'}</Text><Text style={s.sub}>{done === exercises.length ? "You showed up for yourself today. That's a win." : done + ' of ' + exercises.length + ' movements completed. Every step counts.'}</Text><View style={s.stat}><Text style={s.statNum}>{done === exercises.length ? '10' : done}</Text><Text style={s.statLabel}>{done === exercises.length ? 'MINUTES COMPLETED' : 'MOVES COMPLETED'}</Text></View><Pressable style={s.primary} onPress={()=>setScreen('home')}><Text style={s.primaryText}>BACK TO HOME</Text></Pressable></View>}
     {screen === 'history' && <View style={s.content}><Pressable onPress={()=>setScreen('home')}><Text style={s.back}>‹  BACK</Text></Pressable><Text style={s.heroTitle}>Your progress</Text><Text style={s.sub}>Every completed session is saved on this device.</Text><View style={s.stat}><Text style={s.statNum}>{history.length}</Text><Text style={s.statLabel}>COMPLETED SESSIONS</Text></View>{history.length===0?<Text style={s.sub}>No workouts yet. Complete your first 10-minute session to start your history.</Text>:history.map((h,i)=><View key={i} style={s.historyItem}><Text style={s.historyTitle}>{h.section}</Text><Text style={s.historyDate}>{h.date}  •  {h.minutes} min  •  {h.moves ?? 8}/8 moves</Text></View>)}</View>}
   </SafeAreaView>;
