@@ -225,8 +225,9 @@ export default function App() {
   const exercises = useMemo(() => PLANS[section], [section]);
   const current = exercises[index] || exercises[0];
   const todayKey = localDateKey(new Date());
-  const completedDateKeys = [...new Set(history.map(h => h.dateKey || h.date).filter(Boolean))];
-  const todayHistory = history.find(h => h.dateKey === todayKey);
+  const challengeHistory = history.filter(h => Number.isInteger(h.challengeDay) && h.challengeDay >= 1 && h.challengeDay <= 7);
+  const completedDateKeys = [...new Set(challengeHistory.map(h => h.dateKey || h.date).filter(Boolean))];
+  const todayHistory = challengeHistory.find(h => h.dateKey === todayKey);
   const challengeDayIndex = todayHistory?.challengeDay ? todayHistory.challengeDay - 1 : Math.min(6, completedDateKeys.length);
   const challengeDay = DAY_CHALLENGE[challengeDayIndex] || DAY_CHALLENGE[6];
   const challengeTargetSection = challengeDayIndex === 6 ? section : challengeSections[challengeDayIndex];
@@ -306,8 +307,9 @@ export default function App() {
       const now = new Date();
       const today = now.toLocaleDateString();
       const dateKey = localDateKey(now);
-      const alreadyLoggedToday = history.find(h => h.dateKey === dateKey);
-      const uniqueDaysBeforeToday = new Set(history.map(h => h.dateKey || h.date).filter(Boolean)).size - (alreadyLoggedToday ? 1 : 0);
+      const challengeHistory = history.filter(h => Number.isInteger(h.challengeDay) && h.challengeDay >= 1 && h.challengeDay <= 7);
+      const alreadyLoggedToday = challengeHistory.find(h => h.dateKey === dateKey);
+      const uniqueDaysBeforeToday = new Set(challengeHistory.map(h => h.dateKey || h.date).filter(Boolean)).size - (alreadyLoggedToday ? 1 : 0);
       const loggedChallengeDay = alreadyLoggedToday?.challengeDay || Math.min(7, uniqueDaysBeforeToday + 1);
       const entry = {
         date: today,
