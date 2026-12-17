@@ -91,6 +91,7 @@ const getDemoKind = name => {
   if (n.includes('squat')) return 'squat';
   if (n.includes('lunge')) return 'lunge';
   if (n.includes('calf raise')) return 'calf';
+  if (n.includes('standing leg raise')) return 'leg-raise';
   if (n.includes('wall sit')) return 'hold';
   if (n.includes('knee drive') || n.includes('cross-body') || n.includes('oblique')) return 'knee';
   if (n.includes('arm circle') || n.includes('arm pulses')) return 'arms-wide';
@@ -176,24 +177,36 @@ function ExerciseAnimation({ name, phase }) {
   const kickback = kind==='kickback';
   const press = kind==='press';
   const calf = kind==='calf';
-  const down = squat || lunge || kind==='hold';
-  const bodyY = down ? motion(0, squat?12:lunge?9:7) : calf ? motion(0,-10) : knee ? motion(0,3) : motion(0,0);
-  const bodyTilt = kickback ? motion('0deg','24deg') : press ? motion('0deg','-12deg') : lunge ? motion('0deg','5deg') : motion('0deg','0deg');
-  const leftArm = armsWide ? motion('-85deg','-95deg') : overhead ? motion('-24deg','-150deg') : curl ? motion('-8deg','-72deg') : kickback ? motion('-5deg','-95deg') : press ? motion('-65deg','-45deg') : knee ? motion('-20deg','-55deg') : motion('-18deg','-28deg');
-  const rightArm = armsWide ? motion('85deg','95deg') : overhead ? motion('24deg','150deg') : curl ? motion('8deg','72deg') : kickback ? motion('5deg','95deg') : press ? motion('65deg','45deg') : knee ? motion('20deg','55deg') : motion('18deg','28deg');
-  const leftLeg = squat ? motion('-7deg','-30deg') : lunge ? motion('-5deg','-28deg') : knee ? motion('-5deg','-72deg') : motion('-5deg','-8deg');
-  const rightLeg = squat ? motion('7deg','30deg') : lunge ? motion('5deg','30deg') : calf ? motion('5deg','5deg') : motion('5deg','8deg');
+  const legRaise = kind==='leg-raise';
+  const hold = kind==='hold';
+  const bodyY = squat || lunge ? motion(0,12) : hold ? motion(7,7) : calf ? motion(0,-10) : knee ? motion(0,3) : motion(0,0);
+  const bodyTilt = kickback ? motion('0deg','22deg') : press ? motion('0deg','-8deg') : lunge ? motion('0deg','4deg') : motion('0deg','0deg');
+  const armUpperL = armsWide ? motion('-85deg','-90deg') : overhead ? motion('-20deg','-145deg') : press ? motion('-55deg','-35deg') : kickback ? motion('0deg','-78deg') : knee ? motion('-15deg','-35deg') : motion('-5deg','-5deg');
+  const armUpperR = armsWide ? motion('85deg','90deg') : overhead ? motion('20deg','145deg') : press ? motion('55deg','35deg') : kickback ? motion('0deg','78deg') : knee ? motion('15deg','35deg') : motion('5deg','5deg');
+  const elbowL = curl ? motion('0deg','-105deg') : overhead ? motion('75deg','0deg') : kickback ? motion('-90deg','0deg') : armsWide ? motion('0deg','0deg') : motion('0deg','0deg');
+  const elbowR = curl ? motion('0deg','105deg') : overhead ? motion('-75deg','0deg') : kickback ? motion('90deg','0deg') : armsWide ? motion('0deg','0deg') : motion('0deg','0deg');
+  const thighL = squat || hold ? motion('-8deg','-26deg') : lunge ? motion('-5deg','-28deg') : knee ? motion('-5deg','-68deg') : legRaise ? motion('-5deg','-45deg') : motion('-5deg','-5deg');
+  const thighR = squat || hold ? motion('8deg','26deg') : lunge ? motion('5deg','28deg') : calf ? motion('5deg','5deg') : motion('5deg','5deg');
+  const kneeL = squat || hold ? motion('0deg','58deg') : lunge ? motion('0deg','50deg') : knee || legRaise ? motion('5deg','42deg') : motion('0deg','0deg');
+  const kneeR = squat || hold ? motion('0deg','-58deg') : lunge ? motion('0deg','-25deg') : motion('0deg','0deg');
+  const joint = (side, top, upperAngle, lowerAngle, color, upperHeight, lowerHeight) => (
+    <View style={{position:'absolute',left:side,top,width:0,height:0}}>
+      <Animated.View style={{position:'absolute',left:-6,top:0,width:12,height:upperHeight,borderRadius:7,backgroundColor:color,transformOrigin:'top center',transform:[{rotate:upperAngle}]}}>
+        <Animated.View style={{position:'absolute',left:0,top:upperHeight-5,width:12,height:lowerHeight,borderRadius:7,backgroundColor:color,transformOrigin:'top center',transform:[{rotate:lowerAngle}]}}/>
+      </Animated.View>
+    </View>
+  );
   return <View style={s.animCanvas}>
     <View style={floorStyle}/>
     <Animated.View style={[s.standingFigure,{transform:[{translateY:bodyY}]}]}>
       <View style={s.standHead}/>
       <Animated.View style={[s.standTorso,{transform:[{rotate:bodyTilt}]}]}/>
-      {limb(12,48,'#F3C58B',{left:27,top:34,transformOrigin:'top center'},[{rotate:leftArm}])}
-      {limb(12,48,'#F3C58B',{right:27,top:34,transformOrigin:'top center'},[{rotate:rightArm}])}
-      {limb(14,62,'#A6B4D1',{left:12,top:77,transformOrigin:'top center'},[{rotate:leftLeg}])}
-      {limb(14,62,'#A6B4D1',{right:12,top:77,transformOrigin:'top center'},[{rotate:rightLeg}])}
+      {joint(25,34,armUpperL,elbowL,'#F3C58B',29,28)}
+      {joint(59,34,armUpperR,elbowR,'#F3C58B',29,28)}
+      {joint(34,77,thighL,kneeL,'#A6B4D1',31,32)}
+      {joint(50,77,thighR,kneeR,'#A6B4D1',31,32)}
     </Animated.View>
-    <Text style={s.animViewLabel}>FRONT VIEW • MOVE SLOWLY, KEEP YOUR BALANCE</Text>
+    <Text style={s.animViewLabel}>FRONT VIEW • WATCH THE JOINTS, THEN COPY SLOWLY</Text>
   </View>;
 }
 
