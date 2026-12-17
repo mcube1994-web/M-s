@@ -1,5 +1,5 @@
 name: Build PULSE10 Android APK
-run-name: PULSE10 guided workout release v1.1.0
+run-name: PULSE10 guided workout release v1.1.0 jointed trainer
 
 on:
   workflow_dispatch:
