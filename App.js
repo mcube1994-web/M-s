@@ -325,7 +325,9 @@ export default function App() {
       const challengeHistory = history.filter(h => Number.isInteger(h.challengeDay) && h.challengeDay >= 1 && h.challengeDay <= 7);
       const alreadyLoggedToday = challengeHistory.find(h => h.dateKey === dateKey);
       const uniqueDaysBeforeToday = new Set(challengeHistory.map(h => h.dateKey || h.date).filter(Boolean)).size - (alreadyLoggedToday ? 1 : 0);
-      const loggedChallengeDay = alreadyLoggedToday?.challengeDay || Math.min(7, uniqueDaysBeforeToday + 1);
+      const loggedChallengeDay = completedMoves === exercises.length
+        ? (alreadyLoggedToday?.challengeDay || Math.min(7, uniqueDaysBeforeToday + 1))
+        : null;
       const entry = {
         date: today,
         dateKey,
